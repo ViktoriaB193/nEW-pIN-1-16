@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8"/>
+    <title>РАСКРАСКА ПО НОМЕРАМ — BUILDER</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@700&family=Kelly+Slab&family=Lobster&family=Montserrat:wght@900&family=Pacifico&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <style>
+        :root { --bg: #0d1117; --panel: #161b22; --text: #c9d1d9; --primary: #c084fc; --accent: #38bdf8; --danger: #ff7b72; }
+        body { margin: 0; font-family: 'Comfortaa', cursive; background: var(--bg); color: var(--text); height: 100vh; display: grid; grid-template-columns: 420px 1fr; overflow: hidden; }
+        
+        .sidebar { background: var(--panel); border-right: 1px solid #30363d; padding: 15px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+        
+        /* Исправленная шапка с лейблом справа */
+        .header-main { 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            border-bottom: 2px solid var(--primary); 
+            padding-bottom: 10px; 
+            margin-bottom: 10px;
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; }
+        .header-main h1 { font-size: 12px; margin: 0; color: #fff; text-transform: uppercase; letter-spacing: 1px; }
+        .my-label { font-size: 10px; color: var(--accent); opacity: 0.8; text-decoration: none; border: 1px solid var(--accent); padding: 2px 5px; border-radius: 4px; }
+
+        .section { background: rgba(255,255,255,0.05); padding: 12px; border-radius: 10px; border: 1px solid #30363d; }
+        h3 { margin: 0 0 8px; font-size: 10px; text-transform: uppercase; color: var(--accent); }
+        
+        input, select, textarea { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #30363d; background: #0d1117; color: #fff; margin-bottom: 6px; font-family: inherit; box-sizing: border-box; }
+        .btn { width: 100%; padding: 10px; border-radius: 6px; border: 0; cursor: pointer; font-weight: bold; transition: 0.2s; font-family: inherit; }
+        .btn-main { background: var(--primary); color: #000; }
+        .btn-add { background: #22c55e; color: #fff; }
+        .btn-alt { background: #30363d; color: #fff; }
+
+        #taskList { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+        .task-item { padding: 10px; background: #21262d; border-radius: 8px; border: 2px solid transparent; cursor: pointer; font-size: 13px; position: relative; }
+        .task-item.active { border-color: var(--primary); background: #262c36; }
+        .task-item .badge { float: right; background: var(--accent); color: #000; padding: 1px 6px; border-radius: 10px; font-size: 10px; }
+        .task-item .del { position: absolute; right: 5px; top: 5px; color: var(--danger); font-weight: bold; cursor: pointer; padding: 5px; }
+
+        .canvas-area { position: relative; display: flex; justify-content: center; align-items: center; background: #000; padding: 20px; }
+        .frame { position: relative; border: 4px solid var(--primary); border-radius: 10px; background: white; line-height: 0; box-shadow: 0 0 40px rgba(0,0,0,0.5); }
+        #mainImg { max-width: 100%; max-height: 80vh; display: block; user-select: none; -webkit-user-drag: none; }
+        #mainSvg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: crosshair; }
+
+        #preview-box { position: absolute; inset: 0; background: var(--bg); z-index: 2000; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="header-main">
+        <div class="header-left">
+            <img src="https://i.ibb.co/q345VSpm/5291888536539828600.jpg" height="25" style="border-radius:50%">
+            <h1>РАСКРАСКА ПО НОМЕРАМ</h1>
+        </div>
+        <a href="#" class="my-label">GITHUB / DEV</a>
+    </div>
+
+    <div class="section">
+        <h3>1. Настройки контента</h3>
+        <select id="imgPreset" onchange="loadPreset(this.value)">
+            <option value="">-- Выбрать шаблон --</option>
+            <option value="https://i.ibb.co/jvj9q36b/c8fae767598537c00255e117f9b1199b.jpg">Милый Единорог</option>
+            <option value="https://i.ibb.co/GqxzQ5c/2026-02-16-234253.png">Мудрая Сова</option>
+        </select>
+        <input type="file" id="fileInp" accept="image/*">
+        <select id="fontFamily">
+            <option value="'Comfortaa'">Шрифт: Comfortaa</option>
+            <option value="'Montserrat'">Шрифт: Montserrat</option>
+        </select>
+        <div style="display:flex; gap:10px;">
+            <div style="flex:1; font-size:9px;">ТЕКСТ: <input type="color" id="fColor" value="#ffffff"></div>
+            <div style="flex:1; font-size:9px;">РАМКА: <input type="color" id="gColor" value="#c084fc"></div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h3>2. Задания</h3>
+        <div style="display:flex; gap:5px;">
+            <input type="text" id="oneQ" placeholder="Вопрос (2+2)">
+            <input type="text" id="oneA" placeholder="Ответ">
+        </div>
+        <button class="btn btn-add" style="margin-bottom:8px" onclick="addSingle()">+ Добавить задание</button>
+        <textarea id="bulkTasks" style="height: 50px; font-size:11px;" placeholder="ИЛИ СПИСКОМ: 2+2=4"></textarea>
+    </div>
+
+    <h3>3. Зоны для раскраски</h3>
+    <div id="taskList"></div>
+
+    <div class="section" id="areaControls" style="display:none; border-color: var(--primary);">
+        <h4 id="activeTaskTitle" style="margin:0 0 8px; font-size:11px; color: var(--primary);"></h4>
+        <div style="display:flex; gap:5px;">
+            <input type="color" id="taskColor" value="#ff4d6d" style="width:50px; height:38px; padding:0;">
+            <button class="btn btn-main" onclick="saveArea()">ЗАФИКСИРОВАТЬ ЗОНУ</button>
+        </div>
+        <div style="display:flex; gap:5px; margin-top:5px;">
+            <button class="btn btn-alt" style="font-size:10px;" onclick="points.pop(); draw();">Шаг назад</button>
+            <button class="btn btn-alt" style="font-size:10px; background:#ff4d72;" onclick="points=[]; draw();">Сброс</button>
+        </div>
+    </div>
+
+    <div class="section">
+        <button class="btn btn-main" style="background:var(--accent); font-size:14px;" onclick="generateGame()">СГЕНЕРИРОВАТЬ ИГРУ</button>
+        <textarea id="finalCode" style="height:40px; font-size:8px; margin-top:8px;" readonly placeholder="Код появится здесь..."></textarea>
+    </div>
+</div>
+
+<div class="canvas-area">
+    <div id="preview-box">
+        <button class="btn" onclick="document.getElementById('preview-box').style.display='none'" style="position:absolute; top:15px; right:15px; z-index:2000; width:auto; background:red; color:#fff;">ЗАКРЫТЬ ТЕСТ</button>
+        <iframe id="preview-iframe" style="width:100%; height:100%; border:0;"></iframe>
+    </div>
+    <div class="frame">
+        <img id="mainImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+        <svg id="mainSvg" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
+    </div>
+</div>
+
+<script>
+    let tasks = [];
+    let activeIdx = -1;
+    let points = [];
+    let currentImgBase64 = "";
+
+    function loadPreset(url) {
+        if(!url) return;
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = function() {
+            const canvas = document.createElement("canvas");
+            canvas.width = img.width; canvas.height = img.height;
+            canvas.getContext("2d").drawImage(img, 0, 0);
+            currentImgBase64 = canvas.toDataURL("image/png");
+            document.getElementById('mainImg').src = currentImgBase64;
+        };
+        img.src = url;
+    }
+
+    document.getElementById('fileInp').onchange = (e) => {
+        const r = new FileReader();
+        r.onload = (ev) => { currentImgBase64 = ev.target.result; document.getElementById('mainImg').src = currentImgBase64; };
+        r.readAsDataURL(e.target.files[0]);
+    };
+
+    function addSingle() {
+        const q = document.getElementById('oneQ').value, a = document.getElementById('oneA').value;
+        if(!q || !a) return;
+        tasks.push({ q, a, color: '#ff4d6d', areas: [] });
+        document.getElementById('oneQ').value = ''; document.getElementById('oneA').value = '';
+        updateList();
+    }
+
+    function updateList() {
+        const container = document.getElementById('taskList');
+        container.innerHTML = tasks.map((t, i) => `
+            <div class="task-item ${i === activeIdx ? 'active' : ''}" onclick="selectTask(${i})">
+                <span class="badge">${t.areas.length} зон</span>
+                <b>${t.q}</b> (Ответ: ${t.a})
+                <span class="del" onclick="tasks.splice(${i},1); activeIdx=-1; updateList(); draw(); event.stopPropagation();">✖</span>
+            </div>
+        `).join('');
+    }
+
+    function selectTask(i) {
+        activeIdx = i;
+        points = [];
+        document.getElementById('areaControls').style.display = 'block';
+        document.getElementById('activeTaskTitle').innerText = "Рисуем зоны для: " + tasks[i].q;
+        document.getElementById('taskColor').value = tasks[i].color;
+        updateList();
+        draw();
+    }
+
+    document.getElementById('mainSvg').onclick = (e) => {
+        if(activeIdx === -1) return alert("Сначала выбери задание слева!");
+        const rect = document.getElementById('mainSvg').getBoundingClientRect();
+        points.push({ x: ((e.clientX - rect.left) / rect.width) * 1000, y: ((e.clientY - rect.top) / rect.height) * 1000 });
+        draw();
+    };
+
+    function draw() {
+        let h = '';
+        if(points.length > 0) {
+            h += `<polyline points="${points.map(p=>p.x+','+p.y).join(' ')}" fill="rgba(255,255,0,0.2)" stroke="yellow" stroke-width="3" />`;
+            points.forEach(p => h += `<circle cx="${p.x}" cy="${p.y}" r="5" fill="red" />`);
+        }
+        tasks.forEach((t, i) => {
+            t.areas.forEach(area => {
+                const pts = area.map(p=>p.x+','+p.y).join(' ');
+                h += `<polygon points="${pts}" fill="${t.color}${i===activeIdx?'aa':'44'}" stroke="${t.color}" stroke-width="${i===activeIdx?3:1}" />`;
+                const cx = area.reduce((a,b)=>a+b.x,0)/area.length;
+                const cy = area.reduce((a,b)=>a+b.y,0)/area.length;
+                h += `<text x="${cx}" y="${cy}" font-size="20" font-weight="bold" fill="black" text-anchor="middle" style="paint-order:stroke; stroke:white; stroke-width:3px; pointer-events:none;">${t.a}</text>`;
+            });
+        });
+        document.getElementById('mainSvg').innerHTML = h;
+    }
+
+    function saveArea() {
+        if(points.length < 3) return alert("Нужно хотя бы 3 точки для зоны!");
+        tasks[activeIdx].areas.push([...points]);
+        tasks[activeIdx].color = document.getElementById('taskColor').value;
+        points = [];
+        draw();
+        updateList();
+    }
+
+    function generateGame() {
+        if(tasks.length === 0 || !currentImgBase64) return alert("Нет заданий или картинки!");
+        
+        const config = {
+            img: currentImgBase64, tasks: tasks,
+            font: document.getElementById('fontFamily').value,
+            textColor: document.getElementById('fColor').value,
+            glow: document.getElementById('gColor').value
+        };
+
+        const gameHtml = `
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=${config.font.replace(/'/g,'').replace(' ','+')}&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"><\/script>
+    <style>
+        body { margin: 0; background: #000; font-family: ${config.font}, sans-serif; height: 100vh; display: grid; grid-template-columns: 350px 1fr; overflow: hidden; color: ${config.textColor}; }
+        .ui { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; background: #111; }
+        .card { background: #1a1a1a; padding: 25px; border-radius: 20px; border: 3px solid ${config.glow}; text-align: center; width: 100%; box-sizing: border-box; }
+        .frame { position: relative; background: white; border: 5px solid ${config.glow}; border-radius: 10px; line-height: 0; }
+        img { max-width: 100%; max-height: 85vh; display: block; pointer-events: none; }
+        svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        input { width: 100%; padding: 12px; margin: 15px 0; border-radius: 10px; font-size: 22px; text-align: center; border: 2px solid ${config.glow}; background: #000; color: #fff; }
+        .btn { background: ${config.glow}; color: #000; padding: 15px; border-radius: 10px; cursor: pointer; border: 0; font-weight: bold; width: 100%; font-size: 18px; }
+        .paint-can { width: 60px; height: 60px; border-radius: 50%; border: 3px solid #fff; margin: 15px auto; display: none; cursor: crosshair; }
+        polygon { transition: fill 0.5s; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="ui">
+        <div class="card" id="gameBox">
+            <div id="qText" style="font-size: 28px;"></div>
+            <input type="text" id="ansInp" placeholder="ОТВЕТ...">
+            <button class="btn" onclick="checkAns()">ПРОВЕРИТЬ</button>
+            <div id="paintBox" class="paint-can" onclick="takePaint()"></div>
+            <div id="status" style="margin-top: 15px; font-size: 14px; opacity:0.8;">Реши пример!</div>
+        </div>
+    </div>
+    <div style="display:flex; align-items:center; justify-content:center; background:#000;">
+        <div class="frame"><img src="${config.img}"><svg id="gameSvg"></svg></div>
+    </div>
+    <script>
+        const tasks = ${JSON.stringify(config.tasks)};
+        let cur = 0, hasPaint = false, solvedZones = [];
+
+        function render() {
+            if(cur >= tasks.length) {
+                document.getElementById('gameBox').innerHTML = "<h2>ГОТОВО! 🎉</h2>";
+                return;
+            }
+            const q = tasks[cur];
+            const qEl = document.getElementById('qText');
+            if(q.q.includes('\\\\')) katex.render(q.q, qEl); else qEl.textContent = q.q;
+            document.getElementById('ansInp').value = '';
+            document.getElementById('paintBox').style.display = 'none';
+            document.getElementById('status').textContent = 'Нужно найти и закрасить все зоны с числом ' + q.a;
+            hasPaint = false;
+            draw();
+        }
+
+        window.checkAns = () => {
+            if(document.getElementById('ansInp').value.trim().toLowerCase() == tasks[cur].a.toLowerCase()) {
+                document.getElementById('paintBox').style.display = 'block';
+                document.getElementById('paintBox').style.backgroundColor = tasks[cur].color;
+                document.getElementById('status').textContent = 'ВЕРНО! Бери краску и кликай по картинке';
+            } else { alert('Неправильно!'); }
+        };
+
+        window.takePaint = () => { 
+            hasPaint = true; 
+            document.getElementById('status').textContent = 'КРАСКА ВЗЯТА! Кликай по зонам ' + tasks[cur].a; 
+        };
+
+        function draw() {
+            let h = '';
+            tasks.forEach((t, tIdx) => {
+                t.areas.forEach((pts, aIdx) => {
+                    const key = tIdx + '-' + aIdx;
+                    const isDone = solvedZones.includes(key);
+                    const cx = pts.reduce((a,b)=>a+b.x,0)/pts.length;
+                    const cy = pts.reduce((a,b)=>a+b.y,0)/pts.length;
+                    
+                    h += \`<polygon points="\${pts.map(p=>p.x+','+p.y).join(' ')}" 
+                                  fill="\${isDone ? t.color : 'rgba(255,255,255,0.95)'}" 
+                                  stroke="#ccc" stroke-width="1"
+                                  onclick="clickZone(\${tIdx}, \${aIdx})"></polygon>\`;
+                    if(!isDone) h += \`<text x="\${cx}" y="\${cy}" font-size="20" font-weight="900" text-anchor="middle" dominant-baseline="middle" style="pointer-events:none; fill:#333;">\${t.a}</text>\`;
+                });
+            });
+            document.getElementById('gameSvg').innerHTML = h;
+        }
+
+        window.clickZone = (tIdx, aIdx) => {
+            const key = tIdx + '-' + aIdx;
+            if(hasPaint && tIdx === cur && !solvedZones.includes(key)) {
+                solvedZones.push(key);
+                draw();
+                // Проверка: закрашены ли все зоны текущего задания?
+                const allDone = tasks[cur].areas.every((_, i) => solvedZones.includes(cur + '-' + i));
+                if(allDone) {
+                    cur++;
+                    setTimeout(render, 600);
+                }
+            }
+        };
+        render();
+    <\/script>
+</body>
+</html>`;
+
+        document.getElementById('finalCode').value = `<iframe srcdoc="${gameHtml.replace(/"/g, '&quot;')}" width="100%" height="600" style="border:0;"></iframe>`;
+        document.getElementById('preview-iframe').srcdoc = gameHtml;
+        document.getElementById('preview-box').style.display = 'block';
+    }
+</script>
+</body>
+</html>
